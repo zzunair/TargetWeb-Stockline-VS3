@@ -423,6 +423,17 @@ function sln_customize_register( $wp_customize ) {
 	$wp_customize->add_setting( 'sln_gtm_id', array( 'default' => '', 'sanitize_callback' => 'sln_sanitize_gtm_id' ) );
 	$wp_customize->add_control( 'sln_gtm_id', array( 'label' => 'Google Tag Manager container ID', 'description' => 'Example: GTM-XXXXXXX. Prints the head script and the noscript body snippet.', 'section' => 'sln_analytics', 'type' => 'text' ) );
 	$wp_customize->add_section( 'sln_targetcrm', array( 'title' => 'TargetCRM', 'panel' => 'sln_integrations', 'priority' => 20 ) );
+	$wp_customize->add_setting( 'sln_targetcrm_environment', array( 'default' => 'production', 'sanitize_callback' => 'sln_sanitize_targetcrm_environment' ) );
+	$wp_customize->add_control(
+		'sln_targetcrm_environment',
+		array(
+			'label'       => 'TargetCRM environment',
+			'description' => 'Chooses which widget script is loaded.',
+			'section'     => 'sln_targetcrm',
+			'type'        => 'select',
+			'choices'     => sln_targetcrm_environment_choices(),
+		)
+	);
 	$wp_customize->add_setting( 'sln_targetcrm_client_id', array( 'default' => '', 'sanitize_callback' => 'sanitize_text_field' ) );
 	$wp_customize->add_control( 'sln_targetcrm_client_id', array( 'label' => 'TargetCRM client ID', 'description' => 'Empty means the widget does not load.', 'section' => 'sln_targetcrm', 'type' => 'text' ) );
 

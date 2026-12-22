@@ -22,8 +22,36 @@ require_once get_template_directory() . '/inc/section-defs.php';
 require_once get_template_directory() . '/inc/template-functions.php';
 require_once get_template_directory() . '/inc/customizer.php';
 require_once get_template_directory() . '/inc/woocommerce.php';
+require_once get_template_directory() . '/inc/service-products.php';
 require_once get_template_directory() . '/inc/seo.php';
 require_once get_template_directory() . '/inc/maintenance.php';
+
+/**
+ * Child themes store Customizer values separately. Stockline-C should show
+ * the parent theme's saved content, and later Customizer publishes should
+ * update that same parent copy.
+ */
+function sln_child_reads_parent_theme_mods( $mods ) {
+	if ( get_stylesheet() === get_template() ) {
+		return $mods;
+	}
+	$parent_mods = get_option( 'theme_mods_' . get_template() );
+	if ( ! is_array( $parent_mods ) ) {
+		return $mods;
+	}
+	return $parent_mods;
+}
+
+function sln_child_saves_parent_theme_mods( $value ) {
+	if ( get_stylesheet() !== get_template() ) {
+		update_option( 'theme_mods_' . get_template(), $value );
+	}
+	return $value;
+}
+
+$sln_theme_mods_key = 'theme_mods_' . get_stylesheet();
+add_filter( 'option_' . $sln_theme_mods_key, 'sln_child_reads_parent_theme_mods' );
+add_filter( 'pre_update_option_' . $sln_theme_mods_key, 'sln_child_saves_parent_theme_mods' );
 
 function sln_setup() {
 	add_theme_support( 'title-tag' );
@@ -269,11 +297,44 @@ function sln_output_ga4() {
 }
 add_action( 'wp_head', 'sln_output_ga4' );
 
+function sln_targetcrm_environments() {
+	return array(
+		'qa'         => array(
+			'label' => 'QA',
+			'url'   => 'https://targetcrmqa.z19.web.core.windows.net/widget.js',
+		),
+		'staging'    => array(
+			'label' => 'Staging',
+			'url'   => 'https://targetcrmstaging.z19.web.core.windows.net/widget.js',
+		),
+		'production' => array(
+			'label' => 'Production',
+			'url'   => 'https://app.constellationdealer.com/widget.js',
+		),
+	);
+}
+
+function sln_targetcrm_environment_choices() {
+	$choices = array();
+	foreach ( sln_targetcrm_environments() as $key => $env ) {
+		$choices[ $key ] = $env['label'];
+	}
+	return $choices;
+}
+
+function sln_sanitize_targetcrm_environment( $value ) {
+	$value = sanitize_key( $value );
+	$envs  = sln_targetcrm_environments();
+	return isset( $envs[ $value ] ) ? $value : 'production';
+}
+
 function sln_output_targetcrm_widget() {
 	$client_id = sln_mod( 'sln_targetcrm_client_id', '' );
 	if ( ! $client_id ) {
 		return;
 	}
-	echo '<script src="https://app.constellationdealer.com/widget.js" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>';
+	$envs = sln_targetcrm_environments();
+	$env  = sln_sanitize_targetcrm_environment( sln_mod( 'sln_targetcrm_environment', 'production' ) );
+	echo '<script src="' . esc_url( $envs[ $env ]['url'] ) . '" id="target-crm-widget" data-client-id="' . esc_attr( $client_id ) . '" defer></script>';
 }
 add_action( 'wp_footer', 'sln_output_targetcrm_widget' );

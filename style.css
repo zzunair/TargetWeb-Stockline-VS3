@@ -2,7 +2,7 @@
 Theme Name: TargetWeb - Stockline
 Author: TargetWeb
 Description: Parent theme for Stockline dealer sites. VS3-Child can replace the header, footer, and homepage sections. Every page is built from reorderable sections in the Customizer. WooCommerce powers the catalog, with optional cart and checkout.
-Version: 1.0.0
+Version: 1.0.3
 Requires at least: 6.0
 Requires PHP: 7.4
 Text Domain: stockline-vs3
@@ -493,4 +493,37 @@ ul { margin: 0; padding: 0; list-style: none; }
 	.sl-filters-apply { width: 100%; margin-top: 12px; }
 	.sl-cards.is-list .sl-card { flex-direction: column; }
 	.sl-cards.is-list .sl-card-media { width: auto; }
+}
+
+/* ---------- Service products from the catalog: card button, and the modal with the full description and the lead form ---------- */
+.sl-svc-card { display: flex; flex-direction: column; gap: 10px; }
+.sl-svc-card h3 { color: var(--sl-text); }
+.sl-svc-card p { margin: 0; }
+.sl-svc-card__actions { margin-top: auto; padding-top: 8px; }
+.sl-svc-card__actions .sl-btn { width: 100%; box-sizing: border-box; }
+.sl-svc-modal .sl-modal-dialog { width: min(920px, calc(100% - 24px)); max-height: 84vh; overflow: auto; margin-top: 8vh; padding: 0; }
+.sl-svc-modal__x { position: absolute; top: 10px; right: 14px; z-index: 2; }
+.sl-svc-modal__grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+.sl-svc-modal__details { padding: 36px 30px; background: var(--sl-raise); border-radius: 12px 0 0 12px; color: var(--sl-muted); }
+.sl-svc-modal__details h2 { margin: 0 0 8px; color: var(--sl-text); }
+.sl-svc-modal__details [hidden] { display: none; }
+.sl-svc-modal__copy { margin-top: 14px; font-size: 0.93rem; line-height: 1.7; }
+.sl-svc-modal__copy > :first-child { margin-top: 0; }
+.sl-svc-modal__copy > :last-child { margin-bottom: 0; }
+.sl-svc-modal__form { padding: 36px 30px 30px; }
+.sl-svc-modal__form #tw-crm-popup { position: relative; padding: 0; }
+.sl-svc-modal__form .tw-crm-form__title,
+.sl-svc-modal__form .tw-crm-popup__close { display: none; }
+.sl-svc-modal__form .tw-crm-form__field label { color: var(--sl-text); font-size: 0.86rem; }
+.sl-svc-modal__form .tw-crm-form__field input,
+.sl-svc-modal__form .tw-crm-form__field textarea,
+.sl-svc-modal__form .tw-crm-form__field select { width: 100%; box-sizing: border-box; background: var(--sl-bg); color: var(--sl-text); border: 1px solid var(--sl-border); border-radius: 8px; padding: 10px 12px; }
+.sl-svc-modal__form .tw-crm-form__submit { display: inline-flex; align-items: center; justify-content: center; background: var(--sl-accent); color: var(--sl-on); border: 0; border-radius: 8px; padding: 12px 22px; font-weight: 600; cursor: pointer; }
+.sl-svc-modal__form .tw-crm-form__feedback.is-success { color: var(--sl-ok); }
+.sl-svc-modal__form .tw-crm-form__feedback.is-error { color: var(--sl-out); }
+@media (max-width: 760px) {
+	.sl-svc-modal .sl-modal-dialog { margin-top: 3vh; max-height: 94vh; }
+	.sl-svc-modal__grid { grid-template-columns: 1fr; }
+	.sl-svc-modal__details { padding: 30px 22px 20px; border-radius: 12px 12px 0 0; }
+	.sl-svc-modal__form { padding: 22px 22px 26px; }
 }

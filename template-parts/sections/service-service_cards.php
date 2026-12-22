@@ -1,4 +1,10 @@
 <?php
+// Catalog products tagged Service or Services replace the sample cards.
+if ( function_exists( 'sln_service_catalog_items' ) && sln_service_catalog_items() ) {
+	get_template_part( 'template-parts/service-products' );
+	return;
+}
+
 $cards = sln_repeater( 'service', 'service_cards', 'cards' );
 if ( ! $cards ) {
 	return;

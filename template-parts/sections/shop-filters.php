@@ -3,9 +3,12 @@
 if ( ! function_exists( 'wc_get_products' ) ) {
 	return;
 }
-$selected_cats   = ! empty( $_GET['product_cat'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_GET['product_cat'] ) ) : array();
+$selected_cats   = ! empty( $_GET['filter_cat'] )
+	? array_map( 'sanitize_title', (array) wp_unslash( $_GET['filter_cat'] ) )
+	: ( ! empty( $_GET['product_cat'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_GET['product_cat'] ) ) : array() );
 $selected_brands = ! empty( $_GET['product_brand'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_GET['product_brand'] ) ) : array();
 $selected_stock  = ! empty( $_GET['stock'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_GET['stock'] ) ) : array();
+$price_bounds    = function_exists( 'sln_price_bounds' ) ? sln_price_bounds() : array( 'min' => 0, 'max' => 0 );
 $selected_attr   = array();
 if ( ! empty( $_GET['attr'] ) && is_array( $_GET['attr'] ) ) {
 	foreach ( wp_unslash( $_GET['attr'] ) as $tax => $slugs ) {
@@ -36,6 +39,18 @@ $load = function ( $taxonomy ) {
 	return $out;
 };
 $cats   = $load( 'product_cat' );
+if ( $cats && function_exists( 'sln_excluded_product_lines' ) ) {
+	$excluded_lines = sln_excluded_product_lines();
+	$cats           = array_values(
+		array_filter(
+			$cats,
+			static function ( $term ) use ( $excluded_lines ) {
+				return ! in_array( strtolower( $term->slug ), $excluded_lines, true )
+					&& ! in_array( strtolower( $term->name ), $excluded_lines, true );
+			}
+		)
+	);
+}
 $brands = $load( 'product_brand' );
 
 $count_stock = function ( $status ) {
@@ -85,13 +100,44 @@ $action  = sln_shop_url();
 			</details>
 		<?php endif; ?>
 
+		<?php if ( $price_bounds['max'] > $price_bounds['min'] ) :
+			$rmin     = (int) $price_bounds['min'];
+			$rmax     = (int) $price_bounds['max'];
+			$cmin     = isset( $_GET['min_price'] ) && '' !== $_GET['min_price'] ? max( $rmin, min( $rmax, (int) $_GET['min_price'] ) ) : $rmin;
+			$cmax     = isset( $_GET['max_price'] ) && '' !== $_GET['max_price'] ? max( $cmin, min( $rmax, (int) $_GET['max_price'] ) ) : $rmax;
+			$span     = max( 1, $rmax - $rmin );
+			$l_pct    = ( ( $cmin - $rmin ) / $span ) * 100;
+			$r_pct    = 100 - ( ( $cmax - $rmin ) / $span ) * 100;
+			$currency = function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) : '$';
+			?>
+			<details class="sl-filter" open>
+				<summary>Price Range<span>−</span></summary>
+				<div data-sln-price-range data-currency="<?php echo esc_attr( $currency ); ?>">
+					<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:8px;">
+						<span data-sln-min-out><?php echo esc_html( $currency . number_format_i18n( $cmin ) ); ?></span>
+						<span aria-hidden="true">&ndash;</span>
+						<span data-sln-max-out><?php echo esc_html( $currency . number_format_i18n( $cmax ) ); ?></span>
+					</div>
+					<div class="sln-range-wrap" style="position:relative;height:26px;display:flex;align-items:center;">
+						<div style="position:absolute;left:0;right:0;height:4px;background:#e5e7eb;border-radius:999px;pointer-events:none;">
+							<div data-sln-fill style="position:absolute;top:0;bottom:0;left:<?php echo esc_attr( $l_pct ); ?>%;right:<?php echo esc_attr( $r_pct ); ?>%;background:var(--sl-accent,#111);border-radius:999px;"></div>
+						</div>
+						<input type="range" name="min_price" min="<?php echo (int) $rmin; ?>" max="<?php echo (int) $rmax; ?>" step="1" value="<?php echo (int) $cmin; ?>" data-sln-min aria-label="Minimum price" style="position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;" />
+						<input type="range" name="max_price" min="<?php echo (int) $rmin; ?>" max="<?php echo (int) $rmax; ?>" step="1" value="<?php echo (int) $cmax; ?>" data-sln-max aria-label="Maximum price" style="position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;" />
+					</div>
+					<style>.sln-range-wrap input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--sl-accent,#111);cursor:pointer}.sln-range-wrap input[type="range"]::-moz-range-thumb{pointer-events:auto;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--sl-accent,#111);cursor:pointer}</style>
+					<script>(function(){var w=document.querySelector('[data-sln-price-range]');if(!w)return;var lo=w.querySelector('[data-sln-min]'),hi=w.querySelector('[data-sln-max]'),f=w.querySelector('[data-sln-fill]'),mo=w.querySelector('[data-sln-min-out]'),xo=w.querySelector('[data-sln-max-out]'),c=w.getAttribute('data-currency')||'$',bmin=Number(lo.min),bmax=Number(hi.max),sp=Math.max(1,bmax-bmin);function sync(ch){var a=Number(lo.value),b=Number(hi.value);if(a>b){if(ch===lo){a=b;lo.value=a;}else{b=a;hi.value=b;}}f.style.left=((a-bmin)/sp*100)+'%';f.style.right=(100-(b-bmin)/sp*100)+'%';mo.textContent=c+a.toLocaleString();xo.textContent=c+b.toLocaleString();}lo.addEventListener('input',function(){sync(lo);});hi.addEventListener('input',function(){sync(hi);});sync(null);})();</script>
+				</div>
+			</details>
+		<?php endif; ?>
+
 		<?php
 		$groups = array();
 		if ( sln_field( 'shop', 'filters', 'show_brand' ) && $brands ) {
 			$groups[] = array( 'name' => sln_field( 'shop', 'filters', 'brand_label' ), 'field' => 'product_brand', 'terms' => $brands, 'selected' => $selected_brands );
 		}
 		if ( sln_field( 'shop', 'filters', 'show_category' ) && $cats ) {
-			$groups[] = array( 'name' => sln_field( 'shop', 'filters', 'category_label' ), 'field' => 'product_cat', 'terms' => $cats, 'selected' => $selected_cats );
+			$groups[] = array( 'name' => sln_field( 'shop', 'filters', 'category_label' ), 'field' => 'filter_cat', 'terms' => $cats, 'selected' => $selected_cats );
 		}
 		foreach ( $groups as $group ) :
 			?>

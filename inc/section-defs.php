@@ -322,7 +322,7 @@ function sln_section_defs() {
 						'show_brand'         => array( 'type' => 'checkbox', 'label' => 'Show brand filter', 'default' => true ),
 						'show_availability'  => array( 'type' => 'checkbox', 'label' => 'Show availability filter', 'default' => true ),
 						'show_attributes'    => array( 'type' => 'checkbox', 'label' => 'Show product attribute filters (power, size, and similar)', 'default' => true ),
-						'category_label'     => array( 'type' => 'text', 'label' => 'Category label', 'default' => 'Category' ),
+						'category_label'     => array( 'type' => 'text', 'label' => 'Product Lines label', 'default' => 'Product Lines' ),
 						'brand_label'        => array( 'type' => 'text', 'label' => 'Brand label', 'default' => 'Brand' ),
 						'availability_label' => array( 'type' => 'text', 'label' => 'Availability label', 'default' => 'Availability' ),
 						'instock_label'      => array( 'type' => 'text', 'label' => 'In-stock label', 'default' => 'In stock' ),
