@@ -2,7 +2,7 @@
 Theme Name: TargetWeb - Stockline
 Author: TargetWeb
 Description: Parent theme for Stockline dealer sites. VS3-Child can replace the header, footer, and homepage sections. Every page is built from reorderable sections in the Customizer. WooCommerce powers the catalog, with optional cart and checkout.
-Version: 1.0.0
+Version: 1.0.1
 Requires at least: 6.0
 Requires PHP: 7.4
 Text Domain: stockline-vs3
@@ -494,3 +494,10 @@ ul { margin: 0; padding: 0; list-style: none; }
 	.sl-cards.is-list .sl-card { flex-direction: column; }
 	.sl-cards.is-list .sl-card-media { width: auto; }
 }
+
+/* ---------- Product card details: Model, Part Number, Brand, Category ---------- */
+.tw-card-details { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 0.84rem; line-height: 1.45; }
+.tw-card-details__row { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-card-details__label { color: var(--sl-muted); }
+.tw-card-details__value { color: var(--sl-text); font-weight: 600; }
+.is-list .tw-card-details__row, [data-frg-view="list"] .tw-card-details__row, [data-tw-view="list"] .tw-card-details__row { white-space: normal; }

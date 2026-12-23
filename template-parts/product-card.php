@@ -22,8 +22,25 @@ $exact_inventory = ! array_key_exists( 'exact_inventory', $card ) || $card['exac
 $gallery         = $second_image ? $product->get_gallery_image_ids() : array();
 $hover_id        = $gallery ? (int) $gallery[0] : 0;
 $show_hover      = $hover_id && $hover_id !== (int) $image_id;
-$chips    = sln_product_chips( $product, 3 );
-$specs    = sln_product_specs( $product, 3 );
+$details  = tw_card_details_enabled() ? tw_card_details( $product ) : array();
+$chips    = sln_product_chips( $product, $details ? 6 : 3 );
+$specs    = sln_product_specs( $product, $details ? 6 : 3 );
+if ( $details ) {
+	// Skip values the details block already shows.
+	$cats  = sln_product_categories( $product->get_id() );
+	$shown = array_merge( array_values( $details ), $cats ? array( $cats[0] ) : array() );
+	$chips = array_slice( array_diff( $chips, $shown ), 0, 3 );
+	$specs = array_slice(
+		array_filter(
+			$specs,
+			static function ( $row ) use ( $shown ) {
+				return ! in_array( $row['value'], $shown, true );
+			}
+		),
+		0,
+		3
+	);
+}
 $labels   = array(
 	'ok'  => sln_field( 'product', 'product_main', 'instock_label' ),
 	'low' => sln_field( 'product', 'product_main', 'low_label' ),
@@ -49,9 +66,11 @@ $qty_text = null !== $stock['qty'] ? (int) $stock['qty'] . sln_field( 'product',
 		</label>
 	<?php endif; ?>
 	<div class="sl-card-body">
-		<?php if ( $brands ) : ?><div class="sl-eyebrow"><?php echo esc_html( $brands[0] ); ?></div><?php endif; ?>
+		<?php if ( $brands && ! $details ) : ?><div class="sl-eyebrow"><?php echo esc_html( $brands[0] ); ?></div><?php endif; ?>
 		<h3><a href="<?php echo esc_url( get_permalink( $product->get_id() ) ); ?>"><?php echo esc_html( $product->get_name() ); ?></a></h3>
-		<?php if ( $product->get_sku() ) : ?><div class="sl-mono"><?php echo esc_html( $product->get_sku() ); ?></div><?php endif; ?>
+		<?php if ( $details ) : ?>
+			<?php echo tw_card_details_html( $details ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php elseif ( $product->get_sku() ) : ?><div class="sl-mono"><?php echo esc_html( $product->get_sku() ); ?></div><?php endif; ?>
 		<?php if ( $chips ) : ?>
 			<div class="sl-chips"><?php foreach ( $chips as $chip ) : ?><span><?php echo esc_html( $chip ); ?></span><?php endforeach; ?></div>
 		<?php endif; ?>

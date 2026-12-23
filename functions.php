@@ -24,6 +24,9 @@ require_once get_template_directory() . '/inc/customizer.php';
 require_once get_template_directory() . '/inc/woocommerce.php';
 require_once get_template_directory() . '/inc/seo.php';
 require_once get_template_directory() . '/inc/maintenance.php';
+require_once get_template_directory() . '/inc/required-plugins.php';
+require_once get_template_directory() . '/inc/theme-updater.php';
+require_once get_template_directory() . '/inc/product-card-details.php';
 
 function sln_setup() {
 	add_theme_support( 'title-tag' );
