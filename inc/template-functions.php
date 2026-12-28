@@ -425,6 +425,13 @@ function sln_compare_details( $product ) {
 	);
 }
 
+/**
+ * Price markup, shown whether or not the store sells online. Empty when the product has no price.
+ */
+function sln_price_html( $product ) {
+	return '' === (string) $product->get_price() ? '' : $product->get_price_html();
+}
+
 function sln_compare_checkbox_attrs( $product ) {
 	$brand_terms = taxonomy_exists( 'product_brand' ) ? wc_get_product_terms( $product->get_id(), 'product_brand', array( 'fields' => 'names' ) ) : array();
 	if ( is_wp_error( $brand_terms ) ) {
@@ -434,7 +441,7 @@ function sln_compare_checkbox_attrs( $product ) {
 	$image_id = $product->get_image_id();
 	$details  = sln_compare_details( $product );
 	$price    = '';
-	if ( function_exists( 'sln_ecommerce_enabled' ) && sln_ecommerce_enabled() && '' !== $product->get_price() ) {
+	if ( '' !== (string) $product->get_price() ) {
 		$price = wp_strip_all_tags( wc_price( $product->get_price() ) );
 	}
 	$attrs = array(
