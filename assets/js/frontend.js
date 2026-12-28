@@ -48,9 +48,9 @@
 		if ( e.key === 'Escape' ) {
 			setSearch( false );
 			setSheet( false );
+			closeRequest();
+			closeZoom();
 			document.querySelectorAll( '.sl-modal' ).forEach( function ( modal ) { modal.hidden = true; } );
-			var zoom = document.getElementById( 'sl-zoom-view' );
-			if ( zoom ) { zoom.hidden = true; }
 			var filters = document.getElementById( 'sl-filters' );
 			if ( filters ) { filters.classList.remove( 'is-open' ); }
 		}
@@ -184,14 +184,48 @@
 	} );
 
 	var request = document.getElementById( 'sl-request' );
+	var requestTrigger = null;
+	function closeRequest() {
+		if ( ! request || request.hidden ) { return; }
+		request.hidden = true;
+		document.body.classList.remove( 'sl-locked' );
+		if ( requestTrigger ) {
+			requestTrigger.setAttribute( 'aria-expanded', 'false' );
+			requestTrigger.focus();
+		}
+	}
+	// Keeps Tab inside an open dialog.
+	function trapFocus( dialog ) {
+		dialog.addEventListener( 'keydown', function ( e ) {
+			if ( e.key !== 'Tab' ) { return; }
+			var items = Array.prototype.filter.call(
+				dialog.querySelectorAll( 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])' ),
+				function ( el ) { return el.offsetParent !== null; }
+			);
+			if ( ! items.length ) { return; }
+			var first = items[ 0 ];
+			var last = items[ items.length - 1 ];
+			if ( e.shiftKey && document.activeElement === first ) {
+				e.preventDefault();
+				last.focus();
+			} else if ( ! e.shiftKey && document.activeElement === last ) {
+				e.preventDefault();
+				first.focus();
+			}
+		} );
+	}
+	if ( request ) { trapFocus( request ); }
 	on( '.sl-request-open', 'click', function ( e, btn ) {
 		e.preventDefault();
-		if ( request ) { request.hidden = false; btn.setAttribute( 'aria-expanded', 'true' ); }
+		if ( ! request ) { return; }
+		requestTrigger = btn;
+		request.hidden = false;
+		document.body.classList.add( 'sl-locked' );
+		btn.setAttribute( 'aria-expanded', 'true' );
+		var first = request.querySelector( '#leads-form-div input:not([type="hidden"])' ) || request.querySelector( '.sl-modal-x' );
+		if ( first ) { first.focus( { preventScroll: true } ); }
 	} );
-	on( '[data-close-request]', 'click', function () {
-		if ( request ) { request.hidden = true; }
-		document.querySelectorAll( '.sl-request-open' ).forEach( function ( btn ) { btn.setAttribute( 'aria-expanded', 'false' ); } );
-	} );
+	on( '[data-close-request]', 'click', closeRequest );
 
 	var filters = document.getElementById( 'sl-filters' );
 	on( '.sl-filters-open', 'click', function () { if ( filters ) { filters.classList.add( 'is-open' ); } } );
@@ -212,21 +246,127 @@
 				img.removeAttribute( 'srcset' );
 				img.removeAttribute( 'sizes' );
 				img.src = full;
+				img.setAttribute( 'data-zoom', thumb.getAttribute( 'data-zoom' ) || full );
 			}
 			gallery.querySelectorAll( 'button' ).forEach( function ( btn ) {
 				btn.classList.toggle( 'is-on', btn === thumb );
 			} );
 		} );
 	} );
-	on( '[data-sl-zoom]', 'click', function () {
-		var view = document.getElementById( 'sl-zoom-view' );
-		var img = document.getElementById( 'sl-gallery-img' );
-		if ( view && img ) { view.querySelector( 'img' ).src = img.src; view.hidden = false; }
-	} );
-	on( '[data-close-zoom]', 'click', function () {
-		var view = document.getElementById( 'sl-zoom-view' );
-		if ( view ) { view.hidden = true; }
-	} );
+
+	/* Zoom viewer: buttons, wheel, click, drag, pinch and +/- keys. */
+	var galleryImg = document.getElementById( 'sl-gallery-img' );
+	var zoomView = document.getElementById( 'sl-zoom-view' );
+	var zoomTrigger = null;
+	function zoomSource() { return galleryImg.getAttribute( 'data-zoom' ) || galleryImg.currentSrc || galleryImg.src; }
+	function closeZoom() {
+		if ( ! zoomView || zoomView.hidden ) { return; }
+		zoomView.hidden = true;
+		document.body.classList.remove( 'sl-locked' );
+		if ( zoomTrigger ) { zoomTrigger.focus(); }
+	}
+	if ( zoomView && galleryImg ) {
+		var ZOOM_MAX = 5;
+		var ZOOM_OPEN = 2;
+		var stage = zoomView.querySelector( '[data-zoom-stage]' );
+		var photo = stage.querySelector( 'img' );
+		var level = zoomView.querySelector( '[data-zoom-level]' );
+		var scale = 1;
+		var panX = 0;
+		var panY = 0;
+		var pointers = {};
+		var pinch = 0;
+		var moved = false;
+
+		var drawZoom = function () {
+			var limitX = Math.max( 0, ( photo.offsetWidth * scale - stage.clientWidth ) / 2 );
+			var limitY = Math.max( 0, ( photo.offsetHeight * scale - stage.clientHeight ) / 2 );
+			panX = Math.max( -limitX, Math.min( limitX, panX ) );
+			panY = Math.max( -limitY, Math.min( limitY, panY ) );
+			photo.style.transform = 'translate(' + panX + 'px,' + panY + 'px) scale(' + scale + ')';
+			level.textContent = Math.round( scale * 100 ) + '%';
+			stage.classList.toggle( 'is-zoomed', scale > 1 );
+		};
+		// Zooms while keeping the given screen point in place (the centre by default).
+		var zoomTo = function ( next, clientX, clientY ) {
+			next = Math.max( 1, Math.min( ZOOM_MAX, next ) );
+			var box = stage.getBoundingClientRect();
+			var x = clientX === undefined ? 0 : clientX - box.left - box.width / 2;
+			var y = clientY === undefined ? 0 : clientY - box.top - box.height / 2;
+			panX = x - ( x - panX ) * next / scale;
+			panY = y - ( y - panY ) * next / scale;
+			scale = next;
+			drawZoom();
+		};
+
+		trapFocus( zoomView );
+		photo.addEventListener( 'load', drawZoom );
+		on( '[data-sl-zoom]', 'click', function ( e, btn ) {
+			zoomTrigger = btn;
+			photo.src = zoomSource();
+			zoomView.hidden = false;
+			document.body.classList.add( 'sl-locked' );
+			scale = ZOOM_OPEN;
+			panX = 0;
+			panY = 0;
+			drawZoom();
+			zoomView.querySelector( '[data-close-zoom]' ).focus();
+		} );
+		on( '[data-close-zoom]', 'click', closeZoom );
+		on( '[data-zoom-step]', 'click', function ( e, btn ) { zoomTo( scale + 0.5 * Number( btn.getAttribute( 'data-zoom-step' ) ) ); } );
+		on( '[data-zoom-reset]', 'click', function () { zoomTo( 1 ); } );
+		stage.addEventListener( 'wheel', function ( e ) {
+			e.preventDefault();
+			zoomTo( scale * ( e.deltaY < 0 ? 1.2 : 1 / 1.2 ), e.clientX, e.clientY );
+		}, { passive: false } );
+		zoomView.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === '+' || e.key === '=' ) { zoomTo( scale + 0.5 ); }
+			if ( e.key === '-' ) { zoomTo( scale - 0.5 ); }
+		} );
+
+		var pinchState = function () {
+			var ids = Object.keys( pointers );
+			var a = pointers[ ids[ 0 ] ];
+			var b = pointers[ ids[ 1 ] ];
+			return { gap: Math.hypot( a.x - b.x, a.y - b.y ), x: ( a.x + b.x ) / 2, y: ( a.y + b.y ) / 2 };
+		};
+		stage.addEventListener( 'pointerdown', function ( e ) {
+			if ( e.button ) { return; }
+			if ( ! Object.keys( pointers ).length ) { moved = false; }
+			pointers[ e.pointerId ] = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, onPhoto: e.target === photo };
+			stage.setPointerCapture( e.pointerId );
+			if ( Object.keys( pointers ).length === 2 ) { pinch = pinchState().gap; moved = true; }
+		} );
+		stage.addEventListener( 'pointermove', function ( e ) {
+			var point = pointers[ e.pointerId ];
+			if ( ! point ) { return; }
+			var dx = e.clientX - point.x;
+			var dy = e.clientY - point.y;
+			point.x = e.clientX;
+			point.y = e.clientY;
+			if ( Object.keys( pointers ).length === 2 ) {
+				var now = pinchState();
+				if ( pinch ) { zoomTo( scale * now.gap / pinch, now.x, now.y ); }
+				pinch = now.gap;
+				return;
+			}
+			if ( Math.hypot( e.clientX - point.startX, e.clientY - point.startY ) > 5 ) { moved = true; }
+			if ( moved && scale > 1 ) {
+				panX += dx;
+				panY += dy;
+				drawZoom();
+			}
+		} );
+		stage.addEventListener( 'pointerup', function ( e ) {
+			var point = pointers[ e.pointerId ];
+			delete pointers[ e.pointerId ];
+			pinch = 0;
+			if ( ! point || moved ) { return; }
+			if ( ! point.onPhoto ) { closeZoom(); return; }
+			zoomTo( scale > 1 ? 1 : 2.5, e.clientX, e.clientY );
+		} );
+		stage.addEventListener( 'pointercancel', function ( e ) { delete pointers[ e.pointerId ]; pinch = 0; } );
+	}
 
 	var sticky = document.querySelector( '[data-sl-sticky]' );
 	if ( sticky ) {

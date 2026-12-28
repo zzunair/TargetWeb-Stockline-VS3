@@ -179,7 +179,7 @@ function sln_ajax_search_suggest() {
 		$image_id  = $product->get_image_id();
 		$stock     = sln_stock_view( $product );
 		$price     = '';
-		if ( sln_ecommerce_enabled() && '' !== $product->get_price() ) {
+		if ( '' !== (string) $product->get_price() ) {
 			$price = html_entity_decode( wp_strip_all_tags( wc_price( $product->get_price() ) ), ENT_QUOTES, 'UTF-8' );
 		}
 		$badge_labels = array(

@@ -87,8 +87,9 @@ $qty_text = null !== $stock['qty'] ? (int) $stock['qty'] . sln_field( 'product',
 		</div>
 		<div class="sl-card-foot">
 			<a href="<?php echo esc_url( get_permalink( $product->get_id() ) ); ?>"><?php echo esc_html( $link_text ); ?> →</a>
-			<?php if ( $selling && '' !== (string) $product->get_price() ) : ?>
-				<span class="sl-price"><?php echo wp_kses_post( wc_price( $product->get_price() ) ); ?></span>
+			<?php $price_html = sln_price_html( $product ); ?>
+			<?php if ( $price_html ) : ?>
+				<span class="sl-price"><?php echo wp_kses_post( $price_html ); ?></span>
 			<?php elseif ( $price_note ) : ?>
 				<span class="sl-note"><?php echo esc_html( $price_note ); ?></span>
 			<?php endif; ?>
